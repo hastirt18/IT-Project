@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steel Plate Fault Detection Dashboard</title>
+    
+    <!-- Custom CSS Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- External Chart.js Library from jsdelivr CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Steel Plate Fault Detection & Classification</h1>
+        <p>Interactive dashboard for analyzing steel defect dataset</p>
+    </header>
+
+    <main class="container">
+        <!-- Controls & Search Section -->
+        <section class="controls-section">
+            <input type="text" id="searchBox" placeholder="Search dataset by any column..." />
+        </section>
+
+        <!-- Charts Dashboard Section -->
+        <section class="charts-grid">
+            <div class="chart-card">
+                <h3>Defects Frequency by Fault Type</h3>
+                <div class="chart-container">
+                    <canvas id="faultTypeChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>Average Defect Area by Fault Type</h3>
+                <div class="chart-container">
+                    <canvas id="areaDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Area vs. Total Luminosity</h3>
+                <div class="chart-container">
+                    <canvas id="areaLuminosityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Defects Frequency by Plate Thickness</h3>
+                <div class="chart-container">
+                    <canvas id="thicknessChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Table Section -->
+        <section class="table-section">
+            <h2>Dataset Records</h2>
+            <div id="tableContainer" class="table-container">
+                <!-- Table will be generated dynamically by table.js -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Scripts loaded in required strict order -->
+    <script src="data.js"></script>
+    <script src="table.js"></script>
+    <script src="charts.js"></script>
+</body>
+</html>
