@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const counts = {};
 
         data.forEach(item => {
-            const thickness = item.Outside_X_Index;
+            const thickness = item.Steel_Plate_Thickness;
 
             if (thickness !== undefined && thickness !== null) {
                 counts[thickness] = (counts[thickness] || 0) + 1;
