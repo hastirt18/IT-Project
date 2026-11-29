@@ -1,136 +1,232 @@
-// Utility function to aggregate fault frequencies
-function getFaultTypeCounts(dataset) {
-    const counts = {};
-    dataset.forEach(item => {
-        const type = item.Fault_Type || 'Unknown';
-        counts[type] = (counts[type] || 0) + 1;
-    });
-    return counts;
-}
 
-// Utility function to aggregate average Pixels_Areas per Fault_Type
-function getAvgAreaByFaultType(dataset) {
-    const totals = {};
-    const counts = {};
-    
-    dataset.forEach(item => {
-        const type = item.Fault_Type || 'Unknown';
-        totals[type] = (totals[type] || 0) + (item.Pixels_Areas || 0);
-        counts[type] = (counts[type] || 0) + 1;
-    });
+// Wait until the HTML document is fully loaded
+document.addEventListener('DOMContentLoaded', function () {
 
-    const averages = {};
-    Object.keys(totals).forEach(type => {
-        averages[type] = Math.round(totals[type] / counts[type]);
-    });
-    return averages;
-}
-
-// Utility function to aggregate defect count by Steel_Plate_Thickness
-function getThicknessCounts(dataset) {
-    const counts = {};
-    dataset.forEach(item => {
-        const thickness = item.Steel_Plate_Thickness || 'Unknown';
-        counts[thickness] = (counts[thickness] || 0) + 1;
-    });
-    return counts;
-}
-
-// Initialize all charts using Chart.js once DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    if (typeof Chart === 'undefined' || typeof data === 'undefined') {
-        console.error('Chart.js or dataset is missing.');
+    // Check if Chart.js is loaded
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js library is missing.');
         return;
     }
 
-    // Colors Palette for Visual Appeal
-    const colors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+    // Check if the dataset is available
+    if (!Array.isArray(window.data) || window.data.length === 0) {
+        console.error('Dataset is missing or empty.');
+        return;
+    }
 
-    // 1. Bar Chart: Number of defects by fault category (Fault_Type)
-    const faultCounts = getFaultTypeCounts(data);
-    new Chart(document.getElementById('faultTypeChart'), {
-        type: 'bar',
-        data: {
-            labels: Object.keys(faultCounts),
-            datasets: [{
-                label: 'Defect Frequency',
-                data: Object.values(faultCounts),
-                backgroundColor: colors,
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }
-        }
-    });
+    // Get dataset from data.js
+    const data = window.data;
 
-    // 2. Bar Chart: Distribution of average defect areas across fault categories
-    const avgAreas = getAvgAreaByFaultType(data);
-    new Chart(document.getElementById('areaDistributionChart'), {
-        type: 'bar',
-        data: {
-            labels: Object.keys(avgAreas),
-            datasets: [{
-                label: 'Avg Pixels Area',
-                data: Object.values(avgAreas),
-                backgroundColor: '#10b981',
-                borderRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }
-        }
-    });
+    // 1. Count the number of defects for each fault type
+    function countFaultTypes(data) {
+        const counts = {};
 
-    // 3. Scatter Chart: Relationship between defect area (Pixels_Areas) and total luminosity (Sum_of_Luminosity)
-    const scatterData = data.map(item => ({
-        x: item.Pixels_Areas,
-        y: item.Sum_of_Luminosity
-    }));
+        data.forEach(item => {
+            const fault = item.Fault_Type;
+            counts[fault] = (counts[fault] || 0) + 1;
+        });
 
-    new Chart(document.getElementById('areaLuminosityChart'), {
-        type: 'scatter',
-        data: {
-            datasets: [{
-                label: 'Area vs Luminosity',
-                data: scatterData,
-                backgroundColor: '#8b5cf6'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { title: { display: true, text: 'Pixels Area' } },
-                y: { title: { display: true, text: 'Sum of Luminosity' } }
+        return counts;
+    }
+
+    // 2. Calculate average Pixels_Areas for each fault type
+    function averageAreaByFault(data) {
+        const sums = {};
+        const counts = {};
+
+        data.forEach(item => {
+            const fault = item.Fault_Type;
+            const area = Number(item.Pixels_Areas);
+
+            if (!Number.isFinite(area)) return;
+
+            sums[fault] = (sums[fault] || 0) + area;
+            counts[fault] = (counts[fault] || 0) + 1;
+        });
+
+        const averages = {};
+
+        Object.keys(sums).forEach(fault => {
+            averages[fault] = sums[fault] / counts[fault];
+        });
+
+        return averages;
+    }
+
+    // 3. Count observations by steel thickness
+    function countByThickness(data) {
+        const counts = {};
+
+        data.forEach(item => {
+            const thickness = item.Outside_X_Index;
+
+            if (thickness !== undefined && thickness !== null) {
+                counts[thickness] = (counts[thickness] || 0) + 1;
             }
-        }
-    });
+        });
 
-    // 4. Bar Chart: Defect frequency by steel plate thickness (Steel_Plate_Thickness)
-    const thicknessCounts = getThicknessCounts(data);
-    new Chart(document.getElementById('thicknessChart'), {
-        type: 'bar',
-        data: {
-            labels: Object.keys(thicknessCounts),
-            datasets: [{
-                label: 'Defect Count',
-                data: Object.values(thicknessCounts),
-                backgroundColor: '#f59e0b',
-                borderRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { title: { display: true, text: 'Plate Thickness (mm)' } }
+        return counts;
+    }
+
+    // Prepare chart data
+    const faultCounts = countFaultTypes(data);
+    const areaAverages = averageAreaByFault(data);
+    const thicknessCounts = countByThickness(data);
+
+    // Get canvas elements
+    const faultTypeCanvas = document.getElementById('faultTypeChart');
+    const areaDistributionCanvas = document.getElementById('areaDistributionChart');
+    const areaLuminosityCanvas = document.getElementById('areaLuminosityChart');
+    const thicknessCanvas = document.getElementById('thicknessChart');
+
+    // 4. Chart: Number of defects by fault type
+    if (faultTypeCanvas) {
+        new Chart(faultTypeCanvas, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(faultCounts),
+                datasets: [{
+                    label: 'Number of Defects',
+                    data: Object.values(faultCounts),
+                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
             },
-            plugins: { legend: { display: false } }
-        }
-    });
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Defects'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Fault Type'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        console.error('Canvas faultTypeChart was not found.');
+    }
+
+    // 5. Chart: Average defect area by fault type
+    if (areaDistributionCanvas) {
+        new Chart(areaDistributionCanvas, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(areaAverages),
+                datasets: [{
+                    label: 'Average Pixels Area',
+                    data: Object.values(areaAverages),
+                    backgroundColor: 'rgba(255, 159, 64, 0.6)',
+                    borderColor: 'rgba(255, 159, 64, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Average Pixels Area'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        console.error('Canvas areaDistributionChart was not found.');
+    }
+
+    // 6. Chart: Relationship between defect area and luminosity
+    if (areaLuminosityCanvas) {
+        new Chart(areaLuminosityCanvas, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Defect Area vs Luminosity',
+                    data: data.map(item => ({
+                        x: Number(item.Pixels_Areas),
+                        y: Number(item.Sum_of_Luminosity)
+                    })).filter(point =>
+                        Number.isFinite(point.x) &&
+                        Number.isFinite(point.y)
+                    ),
+                    backgroundColor: 'rgba(153, 102, 255, 0.6)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'bottom',
+                        title: {
+                            display: true,
+                            text: 'Pixels Area'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Sum of Luminosity'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        console.error('Canvas areaLuminosityChart was not found.');
+    }
+
+    // 7. Chart: Number of observations by thickness
+    if (thicknessCanvas) {
+        new Chart(thicknessCanvas, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(thicknessCounts),
+                datasets: [{
+                    label: 'Number of Observations',
+                    data: Object.values(thicknessCounts),
+                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Observations'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Thickness'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        console.error('Canvas thicknessChart was not found.');
+    }
+
 });
