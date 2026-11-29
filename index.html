@@ -1,71 +1,119 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Steel Plate Fault Detection Dashboard</title>
-    
-    <!-- Custom CSS Stylesheet -->
+
+    <!-- CSS file -->
     <link rel="stylesheet" href="style.css">
-    
-    <!-- External Chart.js Library from jsdelivr CDN -->
+
+    <!-- Chart.js library -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
+
     <header>
-        <h1>Steel Plate Fault Detection & Classification</h1>
-        <p>Interactive dashboard for analyzing steel defect dataset</p>
+        <h1>Steel Plate Fault Detection Dashboard</h1>
+        <p>Data analysis and visualization of steel plate defects</p>
     </header>
 
-    <main class="container">
-        <!-- Controls & Search Section -->
-        <section class="controls-section">
-            <input type="text" id="searchBox" placeholder="Search dataset by any column..." />
-        </section>
+    <main>
 
-        <!-- Charts Dashboard Section -->
-        <section class="charts-grid">
-            <div class="chart-card">
-                <h3>Defects Frequency by Fault Type</h3>
-                <div class="chart-container">
-                    <canvas id="faultTypeChart"></canvas>
-                </div>
-            </div>
-            
-            <div class="chart-card">
-                <h3>Average Defect Area by Fault Type</h3>
-                <div class="chart-container">
-                    <canvas id="areaDistributionChart"></canvas>
-                </div>
-            </div>
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <h2>Data Visualization</h2>
 
-            <div class="chart-card">
-                <h3>Area vs. Total Luminosity</h3>
-                <div class="chart-container">
-                    <canvas id="areaLuminosityChart"></canvas>
-                </div>
-            </div>
+            <div class="charts-container">
 
-            <div class="chart-card">
-                <h3>Defects Frequency by Plate Thickness</h3>
-                <div class="chart-container">
-                    <canvas id="thicknessChart"></canvas>
+                <div class="chart-card">
+                    <h3>Number of Defects by Fault Type</h3>
+                    <div class="chart-container">
+                        <canvas id="faultTypeChart"></canvas>
+                    </div>
                 </div>
+
+                <div class="chart-card">
+                    <h3>Average Defect Area by Fault Type</h3>
+                    <div class="chart-container">
+                        <canvas id="areaDistributionChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Defect Area vs. Luminosity</h3>
+                    <div class="chart-container">
+                        <canvas id="areaLuminosityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Number of Observations by Thickness</h3>
+                    <div class="chart-container">
+                        <canvas id="thicknessChart"></canvas>
+                    </div>
+                </div>
+
             </div>
         </section>
 
         <!-- Data Table Section -->
         <section class="table-section">
-            <h2>Dataset Records</h2>
-            <div id="tableContainer" class="table-container">
-                <!-- Table will be generated dynamically by table.js -->
+            <h2>Steel Plate Fault Dataset</h2>
+
+            <div class="table-controls">
+                <label for="searchInput">Search:</label>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search dataset..."
+                >
+
+                <label for="faultFilter">Filter by Fault Type:</label>
+                <select id="faultFilter">
+                    <option value="all">All Fault Types</option>
+                    <option value="K_Scatch">K_Scatch</option>
+                    <option value="Other_Faults">Other_Faults</option>
+                    <option value="Bumps">Bumps</option>
+                    <option value="Pastry">Pastry</option>
+                    <option value="Z_Scratch">Z_Scratch</option>
+                    <option value="Dirtiness">Dirtiness</option>
+                    <option value="Stains">Stains</option>
+                </select>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th>Index</th>
+                            <th>Fault Type</th>
+                            <th>Pixels Areas</th>
+                            <th>Sum of Luminosity</th>
+                            <th>Outside X Index</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tableBody">
+                        <!-- Rows are generated by table.js -->
+                    </tbody>
+                </table>
             </div>
         </section>
+
     </main>
 
-    <!-- Scripts loaded in required strict order -->
+    <footer>
+        <p>Steel Plate Fault Detection Project</p>
+    </footer>
+
+    <!-- JavaScript files: keep this order -->
     <script src="data.js"></script>
     <script src="table.js"></script>
     <script src="charts.js"></script>
+
 </body>
 </html>
