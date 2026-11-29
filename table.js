@@ -1,62 +1,136 @@
-// Function to build and render the HTML table from data array
-function renderTable(dataset) {
-    const tableContainer = document.getElementById('tableContainer');
 
-    // If dataset is empty or undefined
-    if (!dataset || dataset.length === 0) {
-        tableContainer.innerHTML = '<p class="no-results">No matching records found.</p>';
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Get dataset
+    const data = window.data;
+
+    // Check if dataset is available
+    if (!Array.isArray(data) || data.length === 0) {
+        console.error('Dataset is missing or empty.');
+
+        const tableBody = document.getElementById('tableBody');
+
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="no-data">
+                        Dataset could not be loaded.
+                    </td>
+                </tr>
+            `;
+        }
+
         return;
     }
 
-    // Extract table column headers dynamically from the first object keys
-    const headers = Object.keys(dataset[0]);
+    // Get HTML elements
+    const tableBody = document.getElementById('tableBody');
+    const searchInput = document.getElementById('searchInput');
+    const faultFilter = document.getElementById('faultFilter');
 
-    // Construct table HTML string
-    let tableHTML = '<table>';
-    
-    // Build table header
-    tableHTML += '<thead><tr>';
-    headers.forEach(header => {
-        tableHTML += `<th>${header}</th>`;
-    });
-    tableHTML += '</tr></thead>';
+    // Check if required HTML elements exist
+    if (!tableBody || !searchInput || !faultFilter) {
+        console.error('One or more table elements were not found.');
+        return;
+    }
 
-    // Build table rows
-    tableHTML += '<tbody>';
-    dataset.forEach(row => {
-        tableHTML += '<tr>';
-        headers.forEach(header => {
-            tableHTML += `<td>${row[header]}</td>`;
+    // Render table rows
+    function renderTable(rows) {
+
+        // Clear previous rows
+        tableBody.innerHTML = '';
+
+        // Show message if no results are found
+        if (rows.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+
+            td.colSpan = 5;
+            td.className = 'no-data';
+            td.textContent = 'No matching records found.';
+
+            tr.appendChild(td);
+            tableBody.appendChild(tr);
+
+            return;
+        }
+
+        // Create a row for each record
+        rows.forEach(function (item) {
+
+            const tr = document.createElement('tr');
+
+            // Create table cells
+            const values = [
+                item._rowNumber,
+                item.Fault_Type,
+                item.Pixels_Areas,
+                item.Sum_of_Luminosity,
+                item.Outside_X_Index
+            ];
+
+            values.forEach(function (value) {
+
+                const td = document.createElement('td');
+
+                td.textContent =
+                    value !== undefined && value !== null
+                        ? value
+                        : '-';
+
+                tr.appendChild(td);
+            });
+
+            tableBody.appendChild(tr);
         });
-        tableHTML += '</tr>';
-    });
-    tableHTML += '</tbody></table>';
+    }
 
-    // Insert constructed HTML into table container
-    tableContainer.innerHTML = tableHTML;
-}
+    // Search and filter dataset
+    function filterData() {
 
-// Function to filter dataset live based on user input
-function filterTable() {
-    const searchInput = document.getElementById('searchBox').value.toLowerCase();
-    
-    // Filter data array where any column value contains the search query
-    const filteredData = data.filter(item => {
-        return Object.values(item).some(val => 
-            String(val).toLowerCase().includes(searchInput)
-        );
-    });
+        const searchTerm = searchInput.value
+            .trim()
+            .toLowerCase();
 
-    // Re-render table with filtered data
-    renderTable(filteredData);
-}
+        const selectedFault = faultFilter.value;
 
-// Event listener initialization on DOM Content Loaded
-document.addEventListener('DOMContentLoaded', () => {
-    // Initial rendering of full dataset
-    renderTable(data);
+        const filteredData = data
+            .map(function (item, index) {
+                return {
+                    ...item,
+                    _rowNumber: index + 1
+                };
+            })
+            .filter(function (item) {
 
-    // Attach keyup event listener to search input
-    const searchBox = document.getElementById('searchBox');
-    searchBox.addEventListener('keyup', filterTable);
+                // Filter by fault type
+                const matchesFault =
+                    selectedFault === 'all' ||
+                    item.Fault_Type === selectedFault;
+
+                // Search across all fields in the record
+                const matchesSearch =
+                    Object.entries(item)
+                        .filter(([key]) => key !== '_rowNumber')
+                        .some(([key, value]) =>
+                            String(value)
+                                .toLowerCase()
+                                .includes(searchTerm)
+                        );
+
+                return matchesFault && matchesSearch;
+            });
+
+        renderTable(filteredData);
+    }
+
+    // Listen for search input
+    searchInput.addEventListener('input', filterData);
+
+    // Listen for fault type selection
+    faultFilter.addEventListener('change', filterData);
+
+    // Display all records when page loads
+    filterData();
+
 });
