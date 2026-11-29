@@ -1,4 +1,4 @@
-export const faultTypes = [
+window.faultTypes = [
   'K_Scatch',
   'Other_Faults',
   'Bumps',
@@ -8,7 +8,7 @@ export const faultTypes = [
   'Stains',
 ];
 
-export const data = [
+window.data = [
   { Pixels_Areas: 695, X_Perimeter: 99, Y_Perimeter: 117, Sum_of_Luminosity: 88065, Minimum_of_Luminosity: 111, Maximum_of_Luminosity: 141, Steel_Plate_Thickness: 100, Fault_Type: 'Dirtiness' },
   { Pixels_Areas: 84, X_Perimeter: 14, Y_Perimeter: 14, Sum_of_Luminosity: 9767, Minimum_of_Luminosity: 105, Maximum_of_Luminosity: 132, Steel_Plate_Thickness: 40, Fault_Type: 'Bumps' },
   { Pixels_Areas: 975, X_Perimeter: 107, Y_Perimeter: 141, Sum_of_Luminosity: 121633, Minimum_of_Luminosity: 108, Maximum_of_Luminosity: 140, Steel_Plate_Thickness: 100, Fault_Type: 'Dirtiness' },
