@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 item.Fault_Type,
                 item.Pixels_Areas,
                 item.Sum_of_Luminosity,
-                item.Outside_X_Index
+                item.Steel_Plate_Thickness
             ];
 
             values.forEach(function (value) {
