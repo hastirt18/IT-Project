@@ -1,119 +1,604 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Industrial AI platform for steel plate fault detection, defect classification, and quality inspection analytics." />
+    <title>Steel Plate Fault Detection | Industrial AI Dashboard</title>
 
-    <title>Steel Plate Fault Detection Dashboard</title>
+    <!-- External Stylesheet -->
+    <link rel="stylesheet" href="style.css" />
 
-    <!-- CSS file -->
-    <link rel="stylesheet" href="style.css">
+    <!-- Scoped Styles for Inspection Overview Slideshow -->
+    <style>
+        .inspection-slideshow {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-    <!-- Chart.js library -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        .slideshow-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 220px;
+            max-height: 360px;
+            overflow: hidden;
+            border-radius: 8px;
+            background-color: #0b111b;
+            border: 1px solid rgba(210, 219, 230, 0.26);
+            box-shadow: 0 8px 20px rgba(3, 7, 14, 0.4), inset 0 1px 0 rgba(226, 234, 244, 0.08);
+        }
+
+        .slideshow-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.65s ease-in-out;
+            pointer-events: none;
+        }
+
+        .slideshow-slide.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .slideshow-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        .slideshow-scrim {
+            position: absolute;
+            inset: auto 0 0 0;
+            height: 44%;
+            background: linear-gradient(to top, rgba(7, 13, 22, 0.72), transparent);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .slideshow-caption-bar {
+            position: absolute;
+            left: 14px;
+            right: 14px;
+            bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .slideshow-caption-label {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #d2dbe6;
+            letter-spacing: 0.02em;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+        }
+
+        .slideshow-counter {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #c9a24d;
+            background-color: rgba(11, 17, 27, 0.82);
+            border: 1px solid rgba(210, 219, 230, 0.28);
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .slideshow-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(210, 219, 230, 0.34);
+            background-color: rgba(11, 17, 27, 0.76);
+            color: #d2dbe6;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+            z-index: 4;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .slideshow-arrow-prev {
+            left: 12px;
+        }
+
+        .slideshow-arrow-next {
+            right: 12px;
+        }
+
+        .slideshow-arrow:hover {
+            background-color: rgba(20, 30, 44, 0.94);
+            border-color: #c9a24d;
+            color: #c9a24d;
+        }
+
+        .slideshow-arrow:focus-visible {
+            outline: 2px solid #c9a24d;
+            outline-offset: 2px;
+        }
+
+        .slideshow-dots {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 2px 0;
+        }
+
+        .slideshow-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(210, 219, 230, 0.35);
+            background-color: rgba(159, 176, 196, 0.28);
+            cursor: pointer;
+            padding: 0;
+            transition: width 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .slideshow-dot:hover {
+            background-color: rgba(210, 219, 230, 0.65);
+            border-color: #d2dbe6;
+        }
+
+        .slideshow-dot.active {
+            width: 24px;
+            background: linear-gradient(90deg, #c9a24d 0%, #b86b3d 100%);
+            border-color: rgba(210, 219, 230, 0.65);
+        }
+
+        .slideshow-dot:focus-visible {
+            outline: 2px solid #c9a24d;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 640px) {
+            .slideshow-viewport {
+                aspect-ratio: 4 / 3;
+                min-height: 200px;
+            }
+
+            .slideshow-arrow {
+                width: 32px;
+                height: 32px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+
+    <!-- Clean Icon Library (Bootstrap Icons) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+    <!-- ES Module Scripts (Compatible with Named Exports from data.js) -->
+    <script type="module" src="data.js"></script>
+    <script type="module" src="charts.js"></script>
+    <script type="module" src="table.js"></script>
 </head>
-
 <body>
-
-    <header>
-        <h1>Steel Plate Fault Detection Dashboard</h1>
-        <p>Data analysis and visualization of steel plate defects</p>
-    </header>
-
-    <main>
-
-        <!-- Charts Section -->
-        <section class="charts-section">
-            <h2>Data Visualization</h2>
-
-            <div class="charts-container">
-
-                <div class="chart-card">
-                    <h3>Number of Defects by Fault Type</h3>
-                    <div class="chart-container">
-                        <canvas id="faultTypeChart"></canvas>
-                    </div>
+    <div class="app-shell">
+        <!-- 1. Sidebar Navigation -->
+        <aside class="sidebar" aria-label="Dashboard Navigation">
+            <div class="sidebar-brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <i class="bi bi-cpu"></i>
                 </div>
-
-                <div class="chart-card">
-                    <h3>Average Defect Area by Fault Type</h3>
-                    <div class="chart-container">
-                        <canvas id="areaDistributionChart"></canvas>
-                    </div>
+                <div class="brand-text">
+                    <span class="brand-title">SteelVision AI</span>
+                    <span class="brand-subtitle">Industrial AI Dashboard</span>
                 </div>
-
-                <div class="chart-card">
-                    <h3>Defect Area vs. Luminosity</h3>
-                    <div class="chart-container">
-                        <canvas id="areaLuminosityChart"></canvas>
-                    </div>
-                </div>
-
-                <div class="chart-card">
-                    <h3>Number of Observations by Thickness</h3>
-                    <div class="chart-container">
-                        <canvas id="thicknessChart"></canvas>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- Data Table Section -->
-        <section class="table-section">
-            <h2>Steel Plate Fault Dataset</h2>
-
-            <div class="table-controls">
-                <label for="searchInput">Search:</label>
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Search dataset..."
-                >
-
-                <label for="faultFilter">Filter by Fault Type:</label>
-                <select id="faultFilter">
-                    <option value="all">All Fault Types</option>
-                    <option value="K_Scatch">K_Scatch</option>
-                    <option value="Other_Faults">Other_Faults</option>
-                    <option value="Bumps">Bumps</option>
-                    <option value="Pastry">Pastry</option>
-                    <option value="Z_Scratch">Z_Scratch</option>
-                    <option value="Dirtiness">Dirtiness</option>
-                    <option value="Stains">Stains</option>
-                </select>
             </div>
 
-            <div class="table-wrapper">
-                <table id="dataTable">
-                    <thead>
-                        <tr>
-                            <th>Index</th>
-                            <th>Fault Type</th>
-                            <th>Pixels Areas</th>
-                            <th>Sum of Luminosity</th>
-                            <th>Steel Plate Thickness</th>
-                        </tr>
-                    </thead>
+            <nav class="sidebar-nav" aria-label="Primary Sections">
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#overviewSection" id="navOverview" class="nav-link active" aria-current="page">
+                            <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                            <span>Overview</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#analyticsSection" id="navAnalytics" class="nav-link">
+                            <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+                            <span>Fault Analytics</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#recordsSection" id="navRecords" class="nav-link">
+                            <i class="bi bi-table" aria-hidden="true"></i>
+                            <span>Inspection Records</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#explorerControls" id="navExplorer" class="nav-link">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <span>Data Explorer</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#dashboardFooter" id="navSettings" class="nav-link">
+                            <i class="bi bi-sliders" aria-hidden="true"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
 
-                    <tbody id="tableBody">
-                        <!-- Rows are generated by table.js -->
-                    </tbody>
-                </table>
+            <div class="sidebar-meta">
+                <span class="sidebar-meta-label">Inspection Pipeline</span>
+                <span class="sidebar-meta-value" id="pipelineModuleLabel">Surface Defect Analysis</span>
             </div>
-        </section>
+        </aside>
 
-    </main>
+        <!-- Main Workspace Wrapper -->
+        <div class="workspace">
+            <!-- 2. Top Header -->
+            <header class="top-header">
+                <div class="header-titles">
+                    <h1>Steel Plate Fault Detection</h1>
+                    <p class="header-subtitle">AI-Powered Quality Inspection</p>
+                </div>
 
-    <footer>
-        <p>Steel Plate Fault Detection Project</p>
-    </footer>
+                <div class="header-actions">
+                    <div class="dataset-status" id="datasetStatus" aria-live="polite">
+                        <span class="status-indicator" id="datasetStatusDot" aria-hidden="true"></span>
+                        <span class="status-label">Dataset:</span>
+                        <span class="status-value" id="datasetStatusText">Awaiting Data</span>
+                    </div>
 
-    <!-- JavaScript files: keep this order -->
-    <script src="data.js"></script>
-    <script src="table.js"></script>
-    <script src="charts.js"></script>
+                    <button type="button" id="notificationBtn" class="icon-btn" aria-label="Inspection Notifications">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                    </button>
 
+                    <div class="user-profile" id="userProfile" aria-label="User Profile">
+                        <span class="profile-avatar" aria-hidden="true">
+                            <i class="bi bi-person-badge"></i>
+                        </span>
+                        <div class="profile-details">
+                            <span class="profile-name">Quality Inspection</span>
+                            <span class="profile-role">Metallurgy Lab</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="dashboard-main">
+                <!-- 3. KPI Summary Cards -->
+                <section id="kpiSection" class="kpi-section" aria-label="Key Performance Indicators">
+                    <article id="kpiTotalInspectionsCard" class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-label">Total Inspections</span>
+                            <span class="kpi-icon" aria-hidden="true">
+                                <i class="bi bi-layers"></i>
+                            </span>
+                        </div>
+                        <p class="kpi-value" id="totalInspections">--</p>
+                        <span class="kpi-caption">Recorded plate samples</span>
+                    </article>
+
+                    <article id="kpiTotalFaultTypesCard" class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-label">Total Fault Types</span>
+                            <span class="kpi-icon" aria-hidden="true">
+                                <i class="bi bi-diagram-3"></i>
+                            </span>
+                        </div>
+                        <p class="kpi-value" id="totalFaultTypes">--</p>
+                        <span class="kpi-caption">Defect classification classes</span>
+                    </article>
+
+                    <article id="kpiMostFrequentFaultCard" class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-label">Most Frequent Fault</span>
+                            <span class="kpi-icon" aria-hidden="true">
+                                <i class="bi bi-exclamation-diamond"></i>
+                            </span>
+                        </div>
+                        <p class="kpi-value" id="mostFrequentFault">--</p>
+                        <span class="kpi-caption">Primary detected category</span>
+                    </article>
+
+                    <article id="kpiAvgThicknessCard" class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-label">Average Steel Plate Thickness</span>
+                            <span class="kpi-icon" aria-hidden="true">
+                                <i class="bi bi-rulers"></i>
+                            </span>
+                        </div>
+                        <p class="kpi-value" id="avgPlateThickness">--</p>
+                        <span class="kpi-caption">Mean gauge (mm)</span>
+                    </article>
+                </section>
+
+                <!-- 4. Main Inspection Overview -->
+                <section id="overviewSection" class="overview-section" aria-labelledby="overviewHeading">
+                    <div class="panel-header">
+                        <div>
+                            <h2 id="overviewHeading">Inspection Overview</h2>
+                            <p class="panel-subtitle">Surface defect telemetry and plate inspection summary</p>
+                        </div>
+                        <div id="inspectionStatusArea" class="inspection-status-area" aria-live="polite">
+                            <span class="status-badge" id="inspectionStatusBadge">Inspection Ready</span>
+                        </div>
+                    </div>
+
+                    <div class="overview-grid">
+                        <figure id="inspectionVisualArea" class="inspection-visual-area" aria-label="Steel Plate Inspection Visual Slideshow">
+                            <div class="inspection-slideshow" id="inspectionSlideshow">
+                                <div class="slideshow-viewport" role="region" aria-roledescription="carousel" aria-label="Illustrative Steel Plate Inspection Gallery">
+                                    <div class="slideshow-slide active" aria-hidden="false">
+                                        <img src="inspection-1.jpg" alt="Rolled steel plate surface inspection view under industrial lighting" />
+                                    </div>
+                                    <div class="slideshow-slide" aria-hidden="true">
+                                        <img src="inspection-2.jpg" alt="Close-up metallic steel plate inspection showing surface texture and quality evaluation" />
+                                    </div>
+                                    <div class="slideshow-slide" aria-hidden="true">
+                                        <img src="inspection-3.jpg" alt="Automated steel plate optical inspection station illustrating quality monitoring" />
+                                    </div>
+
+                                    <div class="slideshow-scrim" aria-hidden="true"></div>
+
+                                    <div class="slideshow-caption-bar">
+                                        <span class="slideshow-caption-label">Illustrative Inspection Reference</span>
+                                        <span class="slideshow-counter" id="slideshowCounter">1 / 3</span>
+                                    </div>
+
+                                    <button type="button" id="prevSlideBtn" class="slideshow-arrow slideshow-arrow-prev" aria-label="Previous inspection image">
+                                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" id="nextSlideBtn" class="slideshow-arrow slideshow-arrow-next" aria-label="Next inspection image">
+                                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+
+                                <div class="slideshow-dots" role="tablist" aria-label="Inspection slideshow navigation">
+                                    <button type="button" class="slideshow-dot active" data-slide="0" role="tab" aria-label="View inspection image 1" aria-selected="true"></button>
+                                    <button type="button" class="slideshow-dot" data-slide="1" role="tab" aria-label="View inspection image 2" aria-selected="false"></button>
+                                    <button type="button" class="slideshow-dot" data-slide="2" role="tab" aria-label="View inspection image 3" aria-selected="false"></button>
+                                </div>
+                            </div>
+                        </figure>
+
+                        <aside id="inspectionInfoArea" class="inspection-info-area" aria-label="Inspection Metadata">
+                            <h3>Inspection Parameters</h3>
+                            <dl class="info-list">
+                                <div class="info-item">
+                                    <dt>Target Material</dt>
+                                    <dd id="infoTargetMaterial">Rolled Steel Plate</dd>
+                                </div>
+                                <div class="info-item">
+                                    <dt>Recorded Features</dt>
+                                    <dd id="infoFeatureCount">Area, Perimeter, Luminosity, Gauge</dd>
+                                </div>
+                                <div class="info-item">
+                                    <dt>Active Scope</dt>
+                                    <dd id="infoActiveScope">--</dd>
+                                </div>
+                                <div class="info-item">
+                                    <dt>Classification Mode</dt>
+                                    <dd id="infoClassificationMode">Multi-Class Fault Labeling</dd>
+                                </div>
+                            </dl>
+                        </aside>
+                    </div>
+                </section>
+
+                <!-- 5. Analytics Section -->
+                <section id="analyticsSection" class="analytics-section" aria-labelledby="analyticsHeading">
+                    <div class="section-header">
+                        <h2 id="analyticsHeading">Fault Analytics</h2>
+                        <p class="section-subtitle">Visual distribution of defect types, plate gauge, luminosity, and surface area</p>
+                    </div>
+
+                    <div class="charts-grid">
+                        <article class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Fault Type Distribution</h3>
+                                <p class="chart-description">Frequency count across all classified steel plate defect categories.</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="faultDistributionChart" role="img" aria-label="Bar chart showing fault type distribution"></canvas>
+                            </div>
+                        </article>
+
+                        <article class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Defects by Steel Plate Thickness</h3>
+                                <p class="chart-description">Defect occurrence distribution grouped by plate gauge thickness (mm).</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="thicknessChart" role="img" aria-label="Bar chart showing defects by steel plate thickness"></canvas>
+                            </div>
+                        </article>
+
+                        <article class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Defect Area vs. Total Luminosity</h3>
+                                <p class="chart-description">Correlation between defect pixel area and cumulative surface luminosity.</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="luminosityChart" role="img" aria-label="Scatter chart showing defect area versus total luminosity"></canvas>
+                            </div>
+                        </article>
+
+                        <article class="chart-card">
+                            <div class="chart-card-header">
+                                <h3>Average Defect Area by Fault Type</h3>
+                                <p class="chart-description">Mean pixel area footprint calculated for each fault classification.</p>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="faultAreaChart" role="img" aria-label="Bar chart showing average defect area by fault type"></canvas>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- 6. Data Table Section -->
+                <section id="recordsSection" class="table-section" aria-labelledby="recordsHeading">
+                    <div class="section-header">
+                        <div>
+                            <h2 id="recordsHeading">Inspection Records</h2>
+                            <p class="section-subtitle">Searchable and filterable steel plate defect dataset</p>
+                        </div>
+                        <p id="resultsCount" class="results-count" aria-live="polite">Loading records...</p>
+                    </div>
+
+                    <div id="explorerControls" class="table-controls">
+                        <div class="control-group search-group">
+                            <label for="searchInput" class="control-label">Search Dataset</label>
+                            <input
+                                type="search"
+                                id="searchInput"
+                                name="searchInput"
+                                placeholder="Search by fault type, thickness, area, or luminosity..."
+                                autocomplete="off"
+                            />
+                        </div>
+
+                        <div class="control-group filter-group">
+                            <label for="faultFilter" class="control-label">Fault Type</label>
+                            <select id="faultFilter" name="faultFilter">
+                                <option value="all">All Fault Types</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table id="inspectionTable" class="inspection-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Pixels_Areas</th>
+                                    <th scope="col">X_Perimeter</th>
+                                    <th scope="col">Y_Perimeter</th>
+                                    <th scope="col">Sum_of_Luminosity</th>
+                                    <th scope="col">Minimum_of_Luminosity</th>
+                                    <th scope="col">Maximum_of_Luminosity</th>
+                                    <th scope="col">Steel_Plate_Thickness</th>
+                                    <th scope="col">Fault_Type</th>
+                                </tr>
+                            </thead>
+                            <tbody id="faultTableBody">
+                                <!-- Populated dynamically by table.js -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <nav id="paginationControls" class="pagination-controls" aria-label="Table Pagination">
+                        <button type="button" id="prevPageBtn" class="pagination-btn" disabled>Previous</button>
+                        <span id="pageInfo" class="page-info" aria-live="polite">Page -- of --</span>
+                        <div id="pageNumbers" class="page-numbers" aria-label="Page Numbers"></div>
+                        <button type="button" id="nextPageBtn" class="pagination-btn" disabled>Next</button>
+                    </nav>
+                </section>
+            </main>
+
+            <!-- 7. Footer -->
+            <footer id="dashboardFooter" class="dashboard-footer">
+                <p>Industrial AI Fault Detection Dashboard &mdash; Steel Plate Quality Inspection Platform</p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Automatic Inspection Slideshow Controller -->
+    <script>
+        (function () {
+            const SLIDE_INTERVAL_MS = 4000;
+            let currentSlide = 0;
+            let intervalId = null;
+
+            function initInspectionSlideshow() {
+                const container = document.getElementById('inspectionSlideshow');
+                if (!container) return;
+
+                const slides = Array.from(container.querySelectorAll('.slideshow-slide'));
+                const dots = Array.from(container.querySelectorAll('.slideshow-dot'));
+                const prevBtn = document.getElementById('prevSlideBtn');
+                const nextBtn = document.getElementById('nextSlideBtn');
+                const counter = document.getElementById('slideshowCounter');
+
+                if (slides.length === 0) return;
+
+                function showSlide(targetIndex) {
+                    currentSlide = (targetIndex + slides.length) % slides.length;
+
+                    slides.forEach((slide, idx) => {
+                        const isActive = idx === currentSlide;
+                        slide.classList.toggle('active', isActive);
+                        slide.setAttribute('aria-hidden', String(!isActive));
+                    });
+
+                    dots.forEach((dot, idx) => {
+                        const isActive = idx === currentSlide;
+                        dot.classList.toggle('active', isActive);
+                        dot.setAttribute('aria-selected', String(isActive));
+                    });
+
+                    if (counter) {
+                        counter.textContent = `${currentSlide + 1} / ${slides.length}`;
+                    }
+                }
+
+                function resetAutoPlay() {
+                    if (intervalId !== null) {
+                        clearInterval(intervalId);
+                    }
+                    intervalId = setInterval(() => {
+                        showSlide(currentSlide + 1);
+                    }, SLIDE_INTERVAL_MS);
+                }
+
+                if (prevBtn) {
+                    prevBtn.addEventListener('click', () => {
+                        showSlide(currentSlide - 1);
+                        resetAutoPlay();
+                    });
+                }
+
+                if (nextBtn) {
+                    nextBtn.addEventListener('click', () => {
+                        showSlide(currentSlide + 1);
+                        resetAutoPlay();
+                    });
+                }
+
+                dots.forEach(dot => {
+                    dot.addEventListener('click', () => {
+                        const slideIndex = Number(dot.dataset.slide);
+                        if (Number.isInteger(slideIndex)) {
+                            showSlide(slideIndex);
+                            resetAutoPlay();
+                        }
+                    });
+                });
+
+                showSlide(0);
+                resetAutoPlay();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initInspectionSlideshow, { once: true });
+            } else {
+                initInspectionSlideshow();
+            }
+        })();
+    </script>
 </body>
 </html>
